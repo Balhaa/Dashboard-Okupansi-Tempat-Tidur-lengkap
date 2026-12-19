@@ -1115,10 +1115,10 @@ function renderStatisticsTab() {
           ${guide.fungsi ? `<p class="stat-guide-fungsi">${guide.fungsi}</p>` : ''}
         </details>` : ''}
         ${reasoning.length ? `
-        <div class="stat-reasoning">
-          <span class="stat-reasoning-title">Penalaran</span>
+        <details class="stat-reasoning" open>
+          <summary>Penalaran</summary>
           <ul>${reasoning.map(t => `<li>${t}</li>`).join('')}</ul>
-        </div>` : ''}
+        </details>` : ''}
       </div>`;
 
   const extractAndCompute = (label, key, unit = '') => {
