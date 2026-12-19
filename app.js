@@ -997,7 +997,6 @@ function buildStatGuide(s, fmt) {
     fungsi: 'Pengukuran persebaran menunjukkan seberapa jauh data tersebar dari nilai pusatnya. Semakin besar range, varians, dan standar deviasi, semakin bervariasi (tidak stabil) datanya. Koefisien variasi membandingkan simpangan dengan rata-rata sehingga bebas dari satuan.',
     rumus: [
       'Range = x_maks − x_min',
-      'Varians populasi: σ² = Σ(xᵢ − μ)² / N',
       'Varians sampel: s² = Σ(xᵢ − x̄)² / (n − 1)',
       'Standar deviasi: s = √varians',
       'Koefisien variasi: CV = s / x̄ × 100%'
@@ -1005,7 +1004,7 @@ function buildStatGuide(s, fmt) {
     hitung: [
       `Range = ${fmt(s.max)} − ${fmt(s.min)} = ${fmt(s.range)}`,
       `Σ(xᵢ − x̄)² = ${fmt(ss)}`,
-      `σ² = ${fmt(ss)} / ${nf(n)} = ${fmt(s.varPop)};  σ = √${fmt(s.varPop)} = ${fmt(s.sdPop)}`,
+      `σ = √(${fmt(ss)} / ${nf(n)}) = ${fmt(s.sdPop)}`,
       `s² = ${fmt(ss)} / ${nf(n - 1)} = ${fmt(s.varSample)};  s = √${fmt(s.varSample)} = ${fmt(sd)}`,
       `CV = ${fmt(sd)} / ${fmt(s.mean)} × 100% = ${fmt(cv)}%`
     ]
@@ -1174,7 +1173,6 @@ function renderStatisticsTab() {
       row('Nilai Maksimum', f(maxVal)),
       row('Range (Jangkauan)', f(range)),
       row('Varians Sampel (÷ n−1)', formatIndo(varSample, 2)),
-      row('Varians Populasi (÷ n)', formatIndo(varPop, 2)),
       row('Standar Deviasi Sampel', f(sdSample)),
       row('Standar Deviasi Populasi', f(sdPop))
     ], R.dispersion, G.dispersion);
