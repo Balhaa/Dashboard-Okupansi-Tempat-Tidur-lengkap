@@ -810,7 +810,7 @@ function buildStatReasoning(s, fmt) {
 
   // ---------- 3. Kuartil ----------
   const quartiles = [];
-  quartiles.push(`Berdasarkan rumus letak data <em>i</em>(<em>n</em> + 1) / 4 pada <em>n</em> = ${nf(n)} observasi, <strong>Q1</strong> berada pada posisi data ke-<strong>${fmt((n + 1) / 4, 2)}</strong> dan <strong>Q3</strong> pada posisi data ke-<strong>${fmt((3 * (n + 1)) / 4, 2)}</strong>.`);
+  quartiles.push(`Berdasarkan rumus letak data <em>i</em>(<em>n</em> + 1) / 4 pada <em>n</em> = ${nf(n)} observasi, <strong>Q1</strong> berada pada posisi <strong>${fmt((n + 1) / 4, 2)}</strong> dan <strong>Q3</strong> pada posisi <strong>${fmt((3 * (n + 1)) / 4, 2)}</strong>.`);
   const iqr = s.q3 - s.q1;
   quartiles.push(`Separuh data terletak antara Q1 ${pct(s.q1)} dan Q3 ${pct(s.q3)} (jangkauan antarkuartil ${fmt(iqr)} poin).`);
   if (s.q3 > 85) {
@@ -850,7 +850,7 @@ function buildStatReasoning(s, fmt) {
 
   // ---------- 4. Desil ----------
   const deciles = [];
-  deciles.push(`Berdasarkan rumus letak data <em>i</em>(<em>n</em> + 1) / 10 pada <em>n</em> = ${nf(n)} observasi, <strong>D1</strong> berada pada posisi data ke-<strong>${fmt((n + 1) / 10, 2)}</strong> dan <strong>D9</strong> pada posisi data ke-<strong>${fmt((9 * (n + 1)) / 10, 2)}</strong>.`);
+  deciles.push(`Berdasarkan rumus letak data <em>i</em>(<em>n</em> + 1) / 10 pada <em>n</em> = ${nf(n)} observasi, <strong>D1</strong> berada pada posisi <strong>${fmt((n + 1) / 10, 2)}</strong> dan <strong>D9</strong> pada posisi <strong>${fmt((9 * (n + 1)) / 10, 2)}</strong>.`);
   deciles.push(`80% data tengah berada antara D1 ${pct(s.d1)} dan D9 ${pct(s.d9)} (selisih ${fmt(s.d9 - s.d1)} poin).`);
   const tailLow = s.d5 - s.d1;
   const tailUp = s.d9 - s.d5;
@@ -1181,14 +1181,14 @@ function renderStatisticsTab() {
 
     // 3. Kuartil
     const quartiles = box(`${label} — Kuartil`, [1, 2, 3].map(i =>
-      row(`Q${i}${i === 2 ? ' (Median)' : ''}`, `${f(calcQuartile(vals, i))} <span class="stat-pos">(data ke-${formatIndo((i * (n + 1)) / 4, 2)})</span>`)
+      row(`Q${i}${i === 2 ? ' (Median)' : ''}`, `${f(calcQuartile(vals, i))} <span class="stat-pos">(posisi ${formatIndo((i * (n + 1)) / 4, 2)})</span>`)
     ).concat([
       row('Jangkauan Antarkuartil (Q3 − Q1)', f(calcQuartile(vals, 3) - calcQuartile(vals, 1)))
     ]), R.quartiles, G.quartiles);
 
     // 4. Desil
     const deciles = box(`${label} — Desil`, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i =>
-      row(`D${i}${i === 5 ? ' (Median)' : ''}`, `${f(calcDecile(vals, i))} <span class="stat-pos">(data ke-${formatIndo((i * (n + 1)) / 10, 2)})</span>`)
+      row(`D${i}${i === 5 ? ' (Median)' : ''}`, `${f(calcDecile(vals, i))} <span class="stat-pos">(posisi ${formatIndo((i * (n + 1)) / 10, 2)})</span>`)
     ), R.deciles, G.deciles);
 
     // 5. Persentil
