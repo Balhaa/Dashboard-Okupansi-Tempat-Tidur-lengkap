@@ -755,6 +755,17 @@ function buildStatReasoning(s, fmt) {
     }
   }
 
+  if (!allSame) {
+    const sym = Math.abs(s.mean - s.median) / sd <= 0.1;
+    if (sym && shHigh < 20 && shLow < 20) {
+      central.push(`<strong>Artinya:</strong> kondisi okupansi cukup seragam di sekitar ${fmt(s.mean)}%, sehingga mean dapat dipakai sebagai gambaran umum.`);
+    } else if (sym) {
+      central.push(`<strong>Artinya:</strong> pusat data seimbang (mean ≈ median), tetapi komposisi kategori tetap perlu dilaporkan karena sebagian data sudah berada di luar rentang normal.`);
+    } else {
+      central.push(`<strong>Artinya:</strong> mean dan median tidak sejalan, jadi laporkan median sebagai gambaran kondisi umum dan mean sebagai pembanding.`);
+    }
+  }
+
   // ---------- 2. Persebaran data ----------
   const dispersion = [];
   if (allSame) {
@@ -786,6 +797,15 @@ function buildStatReasoning(s, fmt) {
     dispersion.push(n < 30
       ? 'Jumlah data kecil (n < 30), sehingga selisih varians sampel dan populasi cukup terasa; pakai pembagi n−1 bila data dianggap sampel.'
       : 'Jumlah data besar, sehingga varians sampel dan populasi praktis sama.');
+  }
+
+  if (!allSame) {
+    const cv2 = s.mean !== 0 ? (sd / Math.abs(s.mean)) * 100 : NaN;
+    dispersion.push(cv2 < 10
+      ? `<strong>Artinya:</strong> simpangan kecil dibanding rata-rata, jadi okupansi bergerak stabil di sekitar mean dan jarang berubah drastis.`
+      : cv2 < 25
+        ? `<strong>Artinya:</strong> simpangan sedang dibanding rata-rata, jadi okupansi berubah cukup nyata dari waktu ke waktu.`
+        : `<strong>Artinya:</strong> simpangan besar dibanding rata-rata, jadi okupansi sangat berubah-ubah dan mean kurang dapat diandalkan.`);
   }
 
   // ---------- 3. Kuartil ----------
@@ -823,6 +843,10 @@ function buildStatReasoning(s, fmt) {
     }
   }
 
+  if (iqr > 0) {
+    quartiles.push(`<strong>Artinya:</strong> separuh kondisi yang paling umum ada di rentang ${fmt(s.q1)}%–${fmt(s.q3)}%; nilai di luar rentang itu tergolong jarang.`);
+  }
+
   // ---------- 4. Desil ----------
   const deciles = [];
   deciles.push(`80% data tengah berada antara D1 ${pct(s.d1)} dan D9 ${pct(s.d9)} (selisih ${fmt(s.d9 - s.d1)} poin).`);
@@ -839,6 +863,8 @@ function buildStatReasoning(s, fmt) {
   } else {
     deciles.push('D1 dan D9 sama-sama berada dalam rentang normal 60%–85%, jadi sebagian besar data aman dari kedua ekstrem.');
   }
+
+  deciles.push(`<strong>Artinya:</strong> desil melihat ujung data lebih rinci daripada kuartil: ${fmt(shLow + shHigh)}% data berada di luar rentang normal 60%–85%.`);
 
   // ---------- 5. Persentil ----------
   const percentiles = [];
@@ -860,6 +886,8 @@ function buildStatReasoning(s, fmt) {
     ? `P90 ${pct(s.p90)} naik ${fmt(s.p99 - s.p90)} poin ke P99 ${pct(s.p99)}, lalu ${fmt(s.max - s.p99)} poin lagi ke maksimum ${pct(s.max)}; ${maxVerdict}`
     : `Maksimum ${pct(s.max)} berjarak ${fmt(s.max - s.p90)} poin dari P90 (${fmt(s.p90)}%); ${maxVerdict}`);
   percentiles.push(`10% data terendah ≤ P10 ${pct(s.p10)}${s.p10 < 60 ? ', sudah di bawah batas 60%' : `, masih ${fmt(s.p10 - 60)} poin di atas batas 60%`}.`);
+
+  percentiles.push(`<strong>Artinya:</strong> persentil menunjukkan posisi suatu nilai; ${fmt(rank85, 1)}% data bernilai ≤ 85%, sehingga ambang Tinggi terlewati pada ${fmt(100 - rank85, 1)}% pengamatan.`);
 
   // ---------- 6. Bentuk distribusi ----------
   const shape = [];
@@ -1061,118 +1089,6 @@ function buildStatGuide(s, fmt) {
   return { central, dispersion, quartiles, deciles, percentiles, shape };
 }
 
-// ==========================================================================
-// PENJELASAN LANJUTAN: pertanyaan umum + jawaban dari angka data aktual
-// ==========================================================================
-function buildStatQA(s, fmt) {
-  const n = s.n;
-  const u = s.unit || '';
-  const nf = (v) => v.toLocaleString('id-ID');
-  if (n === 0) {
-    const e = [];
-    return { central: e, dispersion: e, quartiles: e, deciles: e, percentiles: e, shape: e };
-  }
-  const vals = s.vals;
-  const sd = s.sdSample;
-  const cv = s.mean !== 0 ? (sd / Math.abs(s.mean)) * 100 : NaN;
-  const iqr = s.q3 - s.q1;
-  const lower = s.q1 - 1.5 * iqr;
-  const upper = s.q3 + 1.5 * iqr;
-  const outliers = vals.filter(v => v < lower || v > upper).length;
-  const cnt = (fn) => vals.filter(fn).length;
-  const pc = (c) => fmt((c / n) * 100);
-  const nLow = cnt(v => v < 60), nHigh = cnt(v => v > 85);
-  const nNormal = n - nLow - nHigh;
-  const within1 = cnt(v => Math.abs(v - s.mean) <= sd);
-  const within2 = cnt(v => Math.abs(v - s.mean) <= 2 * sd);
-  const symmetric = Math.abs(s.mean - s.median) <= 0.1 * sd;
-  const shapeOk = !isNaN(s.skew) && !isNaN(s.kurt);
-  const sk = shapeOk ? interpretSkewness(s.skew) : '-';
-  const ku = shapeOk ? interpretKurtosis(s.kurt) : '-';
-
-  const central = [
-    { q: 'Mengapa harus melihat mean, median, dan modus sekaligus?',
-      a: `Satu ukuran belum tentu mewakili seluruh data. Di sini mean ${fmt(s.mean)}${u}, median ${fmt(s.median)}${u}, dan modus ${fmt(s.mode)}${u}; ` +
-         (symmetric ? 'ketiganya berdekatan, sehingga data simetris dan mean cukup mewakili.' : 'ketiganya berbeda cukup jauh, sehingga mean saja bisa menyesatkan.') },
-    { q: 'Mean atau median yang lebih tepat dipakai pada data ini?',
-      a: symmetric
-        ? `Keduanya hampir sama (selisih ${fmt(Math.abs(s.mean - s.median), 3)} poin), jadi mean boleh dipakai karena memakai seluruh data. Median tetap aman karena tidak terpengaruh pencilan (${nf(outliers)} pencilan pada data ini).`
-        : `Median lebih tepat karena mean ${s.mean > s.median ? 'tertarik ke atas' : 'tertarik ke bawah'} oleh nilai ekstrem (selisih ${fmt(Math.abs(s.mean - s.median))} poin).` },
-    { q: 'Apa arti rata-rata okupansi ini dibanding standar BOR?',
-      a: `Rata-rata ${fmt(s.mean)}% ${s.mean < 60 ? 'di bawah 60% (kategori Rendah, tempat tidur kurang termanfaatkan)' : s.mean > 85 ? 'di atas 85% (kategori Tinggi, kapasitas tertekan)' : 'berada di rentang normal 60%–85%'}. ` +
-         `Namun komposisi datanya: Rendah ${pc(nLow)}%, Normal ${pc(nNormal)}%, Tinggi ${pc(nHigh)}%, jadi rata-rata saja belum menggambarkan seberapa sering okupansi melewati 85%.` },
-    { q: 'Mengapa modus kurang bermanfaat di sini?',
-      a: s.modeCount <= 1
-        ? `Modus (${fmt(s.mode)}) hanya muncul 1 kali; pada data desimal hampir tidak ada nilai yang berulang, jadi modus tidak informatif.`
-        : `Modus ${fmt(s.mode)} muncul ${nf(s.modeCount)} kali dari ${nf(n)} data (${pc(s.modeCount)}%). Pada data desimal yang berulang hanya sedikit, modus kurang stabil sehingga dijadikan pelengkap, bukan ukuran utama.` }
-  ];
-
-  const dispersion = [
-    { q: 'Apa arti standar deviasi dan bagaimana membacanya?',
-      a: `Rata-rata data menyimpang ${fmt(sd)} poin dari mean. Sebanyak ${pc(within1)}% data ada dalam mean ± 1 SD (${fmt(s.mean - sd)}–${fmt(s.mean + sd)}) dan ${pc(within2)}% dalam mean ± 2 SD; pada distribusi normal nilai acuannya sekitar 68% dan 95%.` },
-    { q: 'Mengapa varians sampel memakai n−1, sedangkan varians populasi memakai n?',
-      a: `Pada sampel, mean dihitung dari data itu sendiri sehingga simpangan cenderung terlalu kecil; pembagi n−1 (koreksi Bessel) memperbaikinya. Bila data dianggap seluruh populasi, pakai n. Dengan n = ${nf(n)} selisihnya kecil: s = ${fmt(s.sdSample, 4)} dan σ = ${fmt(s.sdPop, 4)}.` },
-    { q: 'Apakah data ini stabil atau berfluktuasi?',
-      a: `Koefisien variasi ${fmt(cv)}% ${cv < 10 ? '(< 10%): fluktuasi rendah, okupansi relatif stabil.' : cv < 25 ? '(10%–25%): fluktuasi sedang.' : '(≥ 25%): fluktuasi tinggi, okupansi sangat tidak stabil.'}` },
-    { q: 'Mengapa range saja tidak cukup?',
-      a: `Range (${fmt(s.range)} poin) hanya memakai dua data, nilai minimum ${fmt(s.min)} dan maksimum ${fmt(s.max)}, sehingga sangat dipengaruhi pencilan. Varians dan standar deviasi memakai seluruh data.` }
-  ];
-
-  const quartiles = [
-    { q: 'Apa beda kuartil dengan median?',
-      a: `Median (Q2 = ${fmt(s.median)}) membagi data jadi dua bagian sama besar; kuartil membagi jadi empat. Q1 = ${fmt(s.q1)} berarti 25% data ≤ nilai itu, Q3 = ${fmt(s.q3)} berarti 75% data ≤ nilai itu.` },
-    { q: 'Bagaimana mendeteksi pencilan dengan kuartil?',
-      a: `Data di luar Q1 − 1,5×IQR dan Q3 + 1,5×IQR dianggap pencilan. Di sini batasnya ${fmt(lower)}–${fmt(upper)}${u}, dan ada ${nf(outliers)} pencilan (${pc(outliers)}% data).` },
-    { q: 'Apa arti jangkauan antarkuartil (IQR)?',
-      a: `IQR = Q3 − Q1 = ${fmt(iqr)} poin, yaitu lebar sebaran 50% data tengah. IQR tahan terhadap pencilan sehingga lebih andal daripada range.` },
-    { q: 'Mengapa Q3 penting untuk batas 85%?',
-      a: `Q3 = ${fmt(s.q3)}% ${s.q3 > 85 ? 'sudah melewati 85%, artinya lebih dari 25% data berkategori Tinggi.' : `masih di bawah 85% (selisih ${fmt(85 - s.q3)} poin), jadi kurang dari 25% data berkategori Tinggi; faktanya ${pc(nHigh)}% data > 85%.`}` }
-  ];
-
-  const deciles = [
-    { q: 'Apa bedanya desil dengan kuartil?',
-      a: `Kuartil membagi data menjadi 4 bagian, desil menjadi 10 bagian sehingga lebih rinci di ujung data. D1 = ${fmt(s.d1)}${u} (10% terendah) dan D9 = ${fmt(s.d9)}${u} (10% tertinggi); D5 sama dengan median.` },
-    { q: 'Apa kesimpulan dari D1 dan D9?',
-      a: s.d9 > 85
-        ? `D9 = ${fmt(s.d9)}% > 85%, jadi sedikitnya 10% data sudah berkategori Tinggi (indikasi tekanan kapasitas).`
-        : s.d1 < 60
-          ? `D1 = ${fmt(s.d1)}% < 60%, jadi sedikitnya 10% data berkategori Rendah (kapasitas kurang termanfaatkan).`
-          : `D1 = ${fmt(s.d1)}% dan D9 = ${fmt(s.d9)}% keduanya dalam rentang normal 60%–85%.` },
-    { q: 'Mengapa desil berguna pada data yang punya nilai ekstrem?',
-      a: `Desil menunjuk posisi data, bukan menghitung rata-rata, sehingga tidak terpengaruh nilai ekstrem. Contoh: maksimum ${fmt(s.max)}${u} jauh dari D9 ${fmt(s.d9)}${u}, namun D9 tidak ikut tertarik.` }
-  ];
-
-  const percentiles = [
-    { q: 'Bagaimana membaca persentil?',
-      a: `P95 = ${fmt(s.p95)}${u} berarti 95% data bernilai ≤ ${fmt(s.p95)} dan hanya 5% yang lebih tinggi. P90 = ${fmt(s.p90)}${u} dan P99 = ${fmt(s.p99)}${u}. P25, P50, P75 sama dengan Q1, median, Q3.` },
-    { q: 'Apa gunanya P95 pada data okupansi?',
-      a: `Untuk melihat kondisi paling padat. P95 = ${fmt(s.p95)}% ${s.p95 > 85 ? 'sudah melewati 85%: pada 5% kejadian terpadat, okupansi masuk kategori Tinggi.' : 'masih ≤ 85%: bahkan kondisi terpadat tetap di rentang normal.'}` },
-    { q: 'Mengapa P99 dan maksimum berbeda?',
-      a: `P99 = ${fmt(s.p99)}${u} sedangkan maksimum ${fmt(s.max)}${u}. Persentil mengabaikan 1% data teratas, sehingga lebih tahan terhadap satu nilai ekstrem.` }
-  ];
-
-  const shape = [
-    { q: 'Apakah data ini berdistribusi normal?',
-      a: shapeOk
-        ? `Indikasinya ${sk === 'Simetris' && ku === 'Mesokurtik' ? 'mendekati normal' : 'tidak sepenuhnya normal'}: skewness ${fmt(s.skew, 3)} (${sk.toLowerCase()}) dan kurtosis ${fmt(s.kurt, 3)} (${ku.toLowerCase()}, acuan 3). Kesimpulan resmi tetap butuh uji normalitas (Kolmogorov–Smirnov atau Shapiro–Wilk).`
-        : 'Belum dapat dinilai karena data kurang dari 4 titik atau tidak bervariasi.' },
-    { q: 'Apa arti skewness dan bagaimana kaitannya dengan mean dan median?',
-      a: shapeOk
-        ? `Skewness mengukur kemiringan. ${s.skew > 0.5 ? 'Positif: ekor di kanan, mean > median.' : s.skew < -0.5 ? 'Negatif: ekor di kiri, mean < median.' : 'Mendekati nol: simetris, mean ≈ median ≈ modus.'} Pada data ini mean ${fmt(s.mean)} dan median ${fmt(s.median)}.`
-        : 'Belum dapat dihitung.' },
-    { q: 'Apa arti kurtosis dan mengapa acuannya 3?',
-      a: shapeOk
-        ? `Kurtosis mengukur keruncingan dibanding distribusi normal yang bernilai 3. Nilai ${fmt(s.kurt, 3)} ${ku === 'Mesokurtik' ? 'setara normal (mesokurtik)' : s.kurt > 3 ? 'lebih runcing dengan ekor tebal (leptokurtik)' : 'lebih landai (platikurtik)'}. Perangkat lunak seperti SPSS melaporkan excess kurtosis = ${fmt(s.kurt - 3, 3)} (acuan 0).`
-        : 'Belum dapat dihitung.' },
-    { q: 'Apa implikasinya bagi analisis lanjutan?',
-      a: shapeOk && sk === 'Simetris' && ku === 'Mesokurtik'
-        ? 'Distribusi mendekati normal sehingga uji parametrik umumnya layak dipakai, setelah uji normalitas formal.'
-        : 'Distribusi menyimpang dari normal; pertimbangkan median, transformasi data, atau uji nonparametrik.' }
-  ];
-
-  return { central, dispersion, quartiles, deciles, percentiles, shape };
-}
-
 // Render Tab Perhitungan Statistik
 function renderStatisticsTab() {
   const statsGrid = document.getElementById('statsGrid');
@@ -1188,7 +1104,7 @@ function renderStatisticsTab() {
   const row = (name, value) =>
     `<div class="stat-row"><span class="stat-name">${name}</span><span class="stat-value">${value}</span></div>`;
 
-  const box = (title, rows, reasoning = [], guide = null, qa = []) => `
+  const box = (title, rows, reasoning = [], guide = null) => `
       <div class="stat-box">
         <h3 class="stat-box-title">${title}</h3>
         <div class="stat-list">${rows.join('')}</div>
@@ -1198,15 +1114,10 @@ function renderStatisticsTab() {
           <p class="stat-guide-answer"><strong>Jawaban singkat:</strong> ${guide.answer}</p>
           ${guide.fungsi ? `<p class="stat-guide-fungsi">${guide.fungsi}</p>` : ''}
         </details>` : ''}
-        ${(reasoning.length || qa.length) ? `
+        ${reasoning.length ? `
         <div class="stat-reasoning">
           <span class="stat-reasoning-title">Penalaran</span>
-          ${reasoning.length ? `<ul>${reasoning.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}
-          ${qa.length ? `<div class="stat-qa-list">${qa.map(x => `
-          <details class="stat-qa-item">
-            <summary>${x.q}</summary>
-            <p>${x.a}</p>
-          </details>`).join('')}</div>` : ''}
+          <ul>${reasoning.map(t => `<li>${t}</li>`).join('')}</ul>
         </div>` : ''}
       </div>`;
 
@@ -1248,14 +1159,6 @@ function renderStatisticsTab() {
       p90: calcPercentile(vals, 90), p95: calcPercentile(vals, 95), p99: calcPercentile(vals, 99)
     }, formatIndo);
 
-    const QA = buildStatQA({
-      n, vals, unit, mean, median, mode, modeCount,
-      min: minVal, max: maxVal, range,
-      sdSample, sdPop, skew, kurt,
-      q1: calcQuartile(vals, 1), q3: calcQuartile(vals, 3),
-      d1: calcDecile(vals, 1), d9: calcDecile(vals, 9),
-      p90: calcPercentile(vals, 90), p95: calcPercentile(vals, 95), p99: calcPercentile(vals, 99)
-    }, formatIndo);
 
     // 1. Pengukuran Pemusatan Data
     const central = box(`${label} — Pemusatan Data`, [
@@ -1263,7 +1166,7 @@ function renderStatisticsTab() {
       row('Mean (Rata-rata)', f(mean)),
       row('Median (Nilai Tengah)', f(median)),
       row('Modus', f(mode))
-    ], R.central, G.central, QA.central);
+    ], R.central, G.central);
 
     // 2. Pengukuran Persebaran Data
     const dispersion = box(`${label} — Persebaran Data`, [
@@ -1274,24 +1177,24 @@ function renderStatisticsTab() {
       row('Varians Populasi (÷ n)', formatIndo(varPop, 2)),
       row('Standar Deviasi Sampel', f(sdSample)),
       row('Standar Deviasi Populasi', f(sdPop))
-    ], R.dispersion, G.dispersion, QA.dispersion);
+    ], R.dispersion, G.dispersion);
 
     // 3. Kuartil
     const quartiles = box(`${label} — Kuartil`, [1, 2, 3].map(i =>
       row(`Q${i}${i === 2 ? ' (Median)' : ''}`, f(calcQuartile(vals, i)))
     ).concat([
       row('Jangkauan Antarkuartil (Q3 − Q1)', f(calcQuartile(vals, 3) - calcQuartile(vals, 1)))
-    ]), R.quartiles, G.quartiles, QA.quartiles);
+    ]), R.quartiles, G.quartiles);
 
     // 4. Desil
     const deciles = box(`${label} — Desil`, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i =>
       row(`D${i}${i === 5 ? ' (Median)' : ''}`, f(calcDecile(vals, i)))
-    ), R.deciles, G.deciles, QA.deciles);
+    ), R.deciles, G.deciles);
 
     // 5. Persentil
     const percentiles = box(`${label} — Persentil`, [10, 25, 50, 75, 90, 95, 99].map(i =>
       row(`P${i}`, f(calcPercentile(vals, i)))
-    ), R.percentiles, G.percentiles, QA.percentiles);
+    ), R.percentiles, G.percentiles);
 
     // 6. Bentuk Distribusi (Skewness & Kurtosis)
     const shape = box(`${label} — Bentuk Distribusi`, [
@@ -1299,7 +1202,7 @@ function renderStatisticsTab() {
       row('Interpretasi Skewness', interpretSkewness(skew)),
       row('Kurtosis (Keruncingan)', formatIndo(kurt, 3)),
       row('Interpretasi Kurtosis', interpretKurtosis(kurt))
-    ], R.shape, G.shape, QA.shape);
+    ], R.shape, G.shape);
 
     return central + dispersion + quartiles + deciles + percentiles + shape;
   };
