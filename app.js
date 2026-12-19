@@ -1194,23 +1194,19 @@ function renderStatisticsTab() {
         <div class="stat-list">${rows.join('')}</div>
         ${guide ? `
         <details class="stat-guide" open>
-          <summary>Fungsi &amp; Rumus</summary>
+          <summary>Fungsi</summary>
           <p class="stat-guide-answer"><strong>Jawaban singkat:</strong> ${guide.answer}</p>
-          ${guide.fungsi ? `<p class="stat-guide-fungsi"><strong>Fungsi:</strong> ${guide.fungsi}</p>` : ''}
-          ${guide.rumus.length ? `<span class="stat-guide-sub">Rumus</span>
-          <div class="stat-formula">${guide.rumus.map(t => `<div>${t}</div>`).join('')}</div>` : ''}
-          ${guide.hitung.length ? `<span class="stat-guide-sub">Perhitungan pada data ini</span>
-          <div class="stat-formula">${guide.hitung.map(t => `<div>${t}</div>`).join('')}</div>` : ''}
+          ${guide.fungsi ? `<p class="stat-guide-fungsi">${guide.fungsi}</p>` : ''}
         </details>` : ''}
-        ${qa.length ? `
-        <details class="stat-qa">
-          <summary>Penjelasan Lanjutan</summary>
-          <ol>${qa.map(x => `<li><span class="stat-qa-q">${x.q}</span><span class="stat-qa-a">${x.a}</span></li>`).join('')}</ol>
-        </details>` : ''}
-        ${reasoning.length ? `
+        ${(reasoning.length || qa.length) ? `
         <div class="stat-reasoning">
           <span class="stat-reasoning-title">Penalaran</span>
-          <ul>${reasoning.map(t => `<li>${t}</li>`).join('')}</ul>
+          ${reasoning.length ? `<ul>${reasoning.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}
+          ${qa.length ? `<div class="stat-qa-list">${qa.map(x => `
+          <details class="stat-qa-item">
+            <summary>${x.q}</summary>
+            <p>${x.a}</p>
+          </details>`).join('')}</div>` : ''}
         </div>` : ''}
       </div>`;
 

@@ -1336,3 +1336,32 @@ body {
   line-height: 1.5;
   color: var(--text-secondary);
 }
+
+
+/* Penalaran gabungan: pertanyaan lanjutan sebagai butir yang bisa dibuka */
+.stat-qa-list {
+  margin-top: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.stat-qa-item {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0.4rem 0.65rem;
+}
+
+.stat-qa-item summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.stat-qa-item p {
+  margin: 0.4rem 0 0.1rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
