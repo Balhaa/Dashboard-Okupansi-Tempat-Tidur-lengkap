@@ -784,6 +784,13 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.stat-pos {
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-left: 0.25rem;
+}
+
 .stat-reasoning {
   margin-top: 0.85rem;
   padding-top: 0.65rem;

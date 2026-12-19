@@ -810,6 +810,7 @@ function buildStatReasoning(s, fmt) {
 
   // ---------- 3. Kuartil ----------
   const quartiles = [];
+  quartiles.push(`Berdasarkan rumus letak data <em>i</em>(<em>n</em> + 1) / 4 pada <em>n</em> = ${nf(n)} observasi, <strong>Q1</strong> berada pada posisi data ke-<strong>${fmt((n + 1) / 4, 2)}</strong> dan <strong>Q3</strong> pada posisi data ke-<strong>${fmt((3 * (n + 1)) / 4, 2)}</strong>.`);
   const iqr = s.q3 - s.q1;
   quartiles.push(`Separuh data terletak antara Q1 ${pct(s.q1)} dan Q3 ${pct(s.q3)} (jangkauan antarkuartil ${fmt(iqr)} poin).`);
   if (s.q3 > 85) {
@@ -849,6 +850,7 @@ function buildStatReasoning(s, fmt) {
 
   // ---------- 4. Desil ----------
   const deciles = [];
+  deciles.push(`Berdasarkan rumus letak data <em>i</em>(<em>n</em> + 1) / 10 pada <em>n</em> = ${nf(n)} observasi, <strong>D1</strong> berada pada posisi data ke-<strong>${fmt((n + 1) / 10, 2)}</strong> dan <strong>D9</strong> pada posisi data ke-<strong>${fmt((9 * (n + 1)) / 10, 2)}</strong>.`);
   deciles.push(`80% data tengah berada antara D1 ${pct(s.d1)} dan D9 ${pct(s.d9)} (selisih ${fmt(s.d9 - s.d1)} poin).`);
   const tailLow = s.d5 - s.d1;
   const tailUp = s.d9 - s.d5;
@@ -1019,7 +1021,7 @@ function buildStatGuide(s, fmt) {
     answer: `Separuh data berada di antara Q1 ${fmt(s.q1)}${u} dan Q3 ${fmt(s.q3)}${u} (IQR ${fmt(iqr)} poin), dengan median ${fmt(s.median)}${u}; terdapat ${nf(outliers)} pencilan.`,
     fungsi: 'Kuartil membagi data terurut menjadi empat bagian sama besar. Q1 membatasi 25% data terendah, Q2 adalah median, dan Q3 membatasi 25% data tertinggi. Jangkauan antarkuartil (IQR) menggambarkan sebaran 50% data tengah dan menjadi dasar mendeteksi pencilan.',
     rumus: [
-      'Letak Qᵢ = data ke-[ i(n + 1) / 4 ],  i = 1, 2, 3',
+      'Qᵢ = nilai ke-[ i(n + 1) / 4 ],  i = 1, 2, 3',
       'Jika letak berupa pecahan: Qᵢ = xₖ + f × (xₖ₊₁ − xₖ), f = bagian pecahan letak',
       'IQR = Q3 − Q1',
       'Batas pencilan: Q1 − 1,5 × IQR dan Q3 + 1,5 × IQR'
@@ -1037,7 +1039,7 @@ function buildStatGuide(s, fmt) {
     answer: `80% data tengah berada di antara D1 ${fmt(s.d1)}${u} dan D9 ${fmt(s.d9)}${u}; 10% data tertinggi bernilai ≥ ${fmt(s.d9)}${u}, dan D5 sama dengan median.`,
     fungsi: 'Desil membagi data terurut menjadi sepuluh bagian sama besar sehingga lebih rinci daripada kuartil. D1 membatasi 10% data terendah, D9 membatasi 10% data tertinggi, dan D5 sama dengan median. Desil berguna untuk melihat sebaran pada kedua ujung data dan lebih tahan terhadap nilai ekstrem.',
     rumus: [
-      'Letak Dᵢ = data ke-[ i(n + 1) / 10 ],  i = 1, 2, …, 9',
+      'Dᵢ = nilai ke-[ i(n + 1) / 10 ],  i = 1, 2, …, 9',
       'Jika letak berupa pecahan, lakukan interpolasi antara dua data terdekat'
     ],
     hitung: [
@@ -1179,14 +1181,14 @@ function renderStatisticsTab() {
 
     // 3. Kuartil
     const quartiles = box(`${label} — Kuartil`, [1, 2, 3].map(i =>
-      row(`Q${i}${i === 2 ? ' (Median)' : ''}`, f(calcQuartile(vals, i)))
+      row(`Q${i}${i === 2 ? ' (Median)' : ''}`, `${f(calcQuartile(vals, i))} <span class="stat-pos">(data ke-${formatIndo((i * (n + 1)) / 4, 2)})</span>`)
     ).concat([
       row('Jangkauan Antarkuartil (Q3 − Q1)', f(calcQuartile(vals, 3) - calcQuartile(vals, 1)))
     ]), R.quartiles, G.quartiles);
 
     // 4. Desil
     const deciles = box(`${label} — Desil`, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i =>
-      row(`D${i}${i === 5 ? ' (Median)' : ''}`, f(calcDecile(vals, i)))
+      row(`D${i}${i === 5 ? ' (Median)' : ''}`, `${f(calcDecile(vals, i))} <span class="stat-pos">(data ke-${formatIndo((i * (n + 1)) / 10, 2)})</span>`)
     ), R.deciles, G.deciles);
 
     // 5. Persentil
