@@ -1174,8 +1174,7 @@ function renderStatisticsTab() {
       row('Nilai Minimum', f(minVal)),
       row('Nilai Maksimum', f(maxVal)),
       row('Range (Jangkauan)', f(range)),
-      row('Varians Sampel (÷ n−1)', formatIndo(varSample, 2)),
-      row('Standar Deviasi Sampel', f(sdSample)),
+      row('Varians Populasi (÷ n)', formatIndo(varPop, 2)),
       row('Standar Deviasi Populasi', f(sdPop))
     ], R.dispersion, G.dispersion);
 
