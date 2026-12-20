@@ -469,11 +469,15 @@ function initTabNavigation() {
 // ==========================================================================
 // PERHITUNGAN MATEMATIKA STATISTIK (MANUAL)
 // ==========================================================================
+
+// Rumus Mean (Rata-rata): x̄ = Σxᵢ / n
 function calcMean(arr) {
   if (arr.length === 0) return 0;
   return arr.reduce((sum, val) => sum + val, 0) / arr.length;
 }
 
+// Rumus Median (Nilai Tengah):
+// n ganjil → data ke-(n+1)/2; n genap → rata-rata data ke-(n/2) dan ke-(n/2 + 1) setelah diurutkan
 function calcMedian(arr) {
   if (arr.length === 0) return 0;
   const sorted = [...arr].sort((a, b) => a - b);
@@ -481,6 +485,7 @@ function calcMedian(arr) {
   return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+// Rumus Modus: nilai dengan frekuensi kemunculan tertinggi pada data
 function calcMode(arr) {
   if (arr.length === 0) return 0;
   const freq = {};
@@ -514,6 +519,7 @@ function calcMode(arr) {
   return firstMode;
 }
 
+// Rumus Varians Sampel (pembagi n - 1): s² = Σ(xᵢ − x̄)² / (n − 1)
 function calcVariance(arr, mean) {
   if (arr.length <= 1) return 0;
   const avg = mean !== undefined ? mean : calcMean(arr);
@@ -521,11 +527,12 @@ function calcVariance(arr, mean) {
   return sumSqDiff / (arr.length - 1);
 }
 
+// Rumus Standar Deviasi: s = √s² (sampel) atau σ = √σ² (populasi)
 function calcStdDev(variance) {
   return Math.sqrt(variance);
 }
 
-// Varians populasi (pembagi n) - sesuai rumus pada Bab 12 (Statistika Deskriptif Kuantitatif)
+// Rumus Varians Populasi (pembagi n): σ² = Σ(xᵢ − μ)² / N
 function calcPopulationVariance(arr, mean) {
   if (arr.length === 0) return 0;
   const avg = mean !== undefined ? mean : calcMean(arr);
@@ -538,10 +545,11 @@ function calcRange(arr) {
   return Math.max(...arr) - Math.min(...arr);
 }
 
-// Kuartil / Desil / Persentil untuk data yang belum dikelompokkan.
-// Letak data = i(n+1)/k, dengan k = 4 (kuartil), 10 (desil), 100 (persentil).
-// Jika letaknya pecahan, nilai diinterpolasi antara dua data terdekat.
-// Parameter fraction = i/k (contoh: Q1 = 1/4, D4 = 4/10, P95 = 95/100).
+// Rumus Kuartil (k=4), Desil (k=10), Persentil (k=100) untuk data tunggal:
+// - Kuartil: Qᵢ = nilai ke-[ i(n + 1) / 4 ], i = 1, 2, 3
+// - Desil:   Dᵢ = nilai ke-[ i(n + 1) / 10 ], i = 1..9
+// - Persentil: Pᵢ = nilai ke-[ i(n + 1) / 100 ], i = 1..99
+// Jika posisi berupa pecahan, nilainya diinterpolasi linier: x_bawah + pecahan × (x_atas − x_bawah)
 function calcPositionValue(arr, fraction) {
   const n = arr.length;
   if (n === 0) return 0;
@@ -603,7 +611,7 @@ function interpretKurtosis(g2) {
   return g2 > 3 ? 'Leptokurtik (runcing)' : 'Platikurtik (landai)';
 }
 
-// Korelasi Pearson Manual
+// Rumus Korelasi Pearson: r = Σ[(xᵢ − x̄)(yᵢ − ȳ)] / √[ Σ(xᵢ − x̄)² × Σ(yᵢ − ȳ)² ]
 function calcPearsonCorrelation(x, y) {
   const n = x.length;
   if (n === 0 || n !== y.length) return 0;
@@ -627,7 +635,8 @@ function calcPearsonCorrelation(x, y) {
   return num / Math.sqrt(denX * denY);
 }
 
-// Moving Average: secara adaptif menggunakan ukuran window 168 untuk data per jam atau 7 untuk data harian
+// Rumus Moving Average (rata-rata bergerak): MA = (1/w) × Σxᵢ dalam jendela w
+// Secara adaptif memakai window 168 (data per jam / 7 hari) atau 7 (data harian)
 function calcMovingAverage7Day(data) {
   const ma = [];
   const windowSize = data.length >= 168 ? 168 : 7;
@@ -1105,6 +1114,12 @@ function renderStatisticsTab() {
   const row = (name, value) =>
     `<div class="stat-row"><span class="stat-name">${name}</span><span class="stat-value">${value}</span></div>`;
 
+  // Template kartu statistik untuk menampilkan:
+  // 1. Daftar hasil perhitungan rumus (rows)
+  // 2. Bagian Fungsi (collapsible <details class="stat-guide">) dari buildStatGuide()
+  //    Catatan: field guide.rumus & guide.hitung tersedia di buildStatGuide(), namun sengaja
+  //    tidak ditampilkan di UI kartu agar tampilan tetap ringkas tanpa rumus.
+  // 3. Bagian Penalaran (collapsible <details class="stat-reasoning">) dari buildStatReasoning()
   const box = (title, rows, reasoning = [], guide = null) => `
       <div class="stat-box">
         <h3 class="stat-box-title">${title}</h3>
