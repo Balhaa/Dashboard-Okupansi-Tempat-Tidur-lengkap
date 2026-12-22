@@ -29,6 +29,14 @@
       </div>
     </div>
     <div class="nav-actions">
+      <button class="btn-guide" id="guideModalBtn" type="button" aria-haspopup="dialog" aria-controls="guideModal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+        <span>Panduan & Dataset</span>
+      </button>
       <div class="clock-display" id="clockDisplay"></div>
       <button class="btn-icon" id="themeToggle" title="Toggle Dark/Light Mode" aria-label="Toggle theme">
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -253,6 +261,132 @@
 
   <!-- Toast -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Modal Panduan Penggunaan & Format Dataset CSV -->
+  <div class="modal-overlay" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle"
+    style="display:none">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="guideModalTitle">Panduan Penggunaan Web & Format Dataset CSV</h2>
+          <p class="modal-subtitle">Langkah penggunaan dashboard, daftar kolom wajib, dan contoh 10 baris data</p>
+        </div>
+        <button class="btn-icon modal-close" id="closeGuideModalBtn" type="button" aria-label="Tutup panduan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <section class="guide-section">
+          <h3 class="guide-section-title">1. Cara Menggunakan Web</h3>
+          <ol class="guide-steps">
+            <li>Siapkan file dataset berformat <strong>.csv</strong> (UTF-8, maksimal 10MB) dengan kolom sesuai ketentuan di bawah.</li>
+            <li>Unggah file dengan cara <strong>Drag & Drop</strong> ke area upload, klik area tersebut untuk memilih file, atau tekan <strong>Load Data Sampel</strong> untuk mencoba tampilan dengan data simulasi.</li>
+            <li>Setelah data dimuat, gunakan menu tab untuk melihat <strong>Ringkasan KPI</strong>, <strong>Statistik</strong> (lengkap dengan bagian <em>Fungsi</em> & <em>Penalaran</em> yang bisa dibuka-tutup), <strong>Analisis Okupansi</strong>, dan <strong>Grafik Interaktif</strong>.</li>
+            <li>Pada tab <strong>Tabel</strong>, Anda dapat mencari data, mengurutkan kolom, mengatur jumlah baris per halaman, lalu mengunduh hasil olahan melalui tombol <strong>Export CSV</strong>.</li>
+          </ol>
+        </section>
+
+        <section class="guide-section">
+          <h3 class="guide-section-title">2. Kolom CSV yang Harus Ada</h3>
+          <div class="guide-table-wrap">
+            <table class="guide-table">
+              <thead>
+                <tr>
+                  <th>Nama Kolom (Inggris / Indonesia)</th>
+                  <th>Status</th>
+                  <th>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>timestamp</code> / <code>tanggal</code></td>
+                  <td><span class="guide-badge badge-req">Wajib</span></td>
+                  <td>Tanggal atau waktu observasi (contoh: <code>2026-01-01</code> atau <code>2026-01-01 08:00</code>).</td>
+                </tr>
+                <tr>
+                  <td><code>admissions</code> / <code>pasien_masuk</code></td>
+                  <td><span class="guide-badge badge-req">Wajib</span></td>
+                  <td>Jumlah pasien masuk (angka bulat).</td>
+                </tr>
+                <tr>
+                  <td><code>discharges</code> / <code>pasien_keluar</code></td>
+                  <td><span class="guide-badge badge-req">Wajib</span></td>
+                  <td>Jumlah pasien keluar (angka bulat).</td>
+                </tr>
+                <tr>
+                  <td><code>bed_occupancy</code> / <code>okupansi</code></td>
+                  <td><span class="guide-badge badge-alt">Salah satu</span></td>
+                  <td>Persentase okupansi tempat tidur. Wajib jika kolom kapasitas tempat tidur tidak ada.</td>
+                </tr>
+                <tr>
+                  <td><code>total_tempat_tidur</code> &amp; <code>tempat_tidur_terisi</code></td>
+                  <td><span class="guide-badge badge-alt">Salah satu</span></td>
+                  <td>Digunakan untuk menghitung okupansi otomatis jika kolom <code>bed_occupancy</code> / <code>okupansi</code> tidak ada.</td>
+                </tr>
+                <tr>
+                  <td><code>staff_count</code> / <code>staf</code></td>
+                  <td><span class="guide-badge badge-opt">Opsional</span></td>
+                  <td>Jumlah staf rumah sakit yang bertugas.</td>
+                </tr>
+                <tr>
+                  <td><code>flu_cases</code> / <code>kasus_flu</code></td>
+                  <td><span class="guide-badge badge-opt">Opsional</span></td>
+                  <td>Jumlah kasus flu yang tercatat.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="guide-note">
+            Pemisah kolom mendukung <strong>koma (<code>,</code>)</strong> maupun <strong>titik koma (<code>;</code>)</strong> secara otomatis. Format angka desimal mendukung titik maupun koma.
+          </p>
+        </section>
+
+        <section class="guide-section">
+          <h3 class="guide-section-title">3. Contoh Isi Dataset CSV (10 Baris Data)</h3>
+          <div class="guide-table-wrap">
+            <table class="guide-table guide-table-mono">
+              <thead>
+                <tr>
+                  <th>timestamp</th>
+                  <th>admissions</th>
+                  <th>discharges</th>
+                  <th>total_tempat_tidur</th>
+                  <th>tempat_tidur_terisi</th>
+                  <th>bed_occupancy</th>
+                  <th>staff_count</th>
+                  <th>flu_cases</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>2026-01-01</td><td>24</td><td>18</td><td>150</td><td>108</td><td>72.00</td><td>45</td><td>6</td></tr>
+                <tr><td>2026-01-02</td><td>29</td><td>21</td><td>150</td><td>116</td><td>77.33</td><td>46</td><td>8</td></tr>
+                <tr><td>2026-01-03</td><td>19</td><td>25</td><td>150</td><td>110</td><td>73.33</td><td>42</td><td>5</td></tr>
+                <tr><td>2026-01-04</td><td>16</td><td>20</td><td>150</td><td>106</td><td>70.67</td><td>40</td><td>4</td></tr>
+                <tr><td>2026-01-05</td><td>32</td><td>19</td><td>150</td><td>119</td><td>79.33</td><td>48</td><td>9</td></tr>
+                <tr><td>2026-01-06</td><td>35</td><td>22</td><td>150</td><td>132</td><td>88.00</td><td>50</td><td>11</td></tr>
+                <tr><td>2026-01-07</td><td>28</td><td>24</td><td>150</td><td>136</td><td>90.67</td><td>49</td><td>12</td></tr>
+                <tr><td>2026-01-08</td><td>22</td><td>30</td><td>150</td><td>128</td><td>85.33</td><td>47</td><td>10</td></tr>
+                <tr><td>2026-01-09</td><td>18</td><td>26</td><td>150</td><td>120</td><td>80.00</td><td>45</td><td>7</td></tr>
+                <tr><td>2026-01-10</td><td>14</td><td>29</td><td>150</td><td>105</td><td>70.00</td><td>41</td><td>5</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="guide-note">
+            Contoh di atas menampilkan 10 baris lengkap beserta kolom opsional. Untuk dataset Anda sendiri, cukup pastikan kolom <strong>Wajib</strong> dan <strong>Salah satu</strong> indikator okupansi tersedia.
+          </p>
+        </section>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-sample" id="downloadSampleCsvBtn" type="button">Download Contoh CSV</button>
+        <button class="btn-primary" id="closeGuideModalFooterBtn" type="button">Tutup</button>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js?v=20261130"></script>
 </body>

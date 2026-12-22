@@ -45,6 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initDragAndDrop();
   initTabNavigation();
   initTableControls();
+  initGuideModal();
 
   // Tombol Muat Data Sampel
   document.getElementById('loadSampleBtn').addEventListener('click', loadSampleData);
@@ -56,6 +57,72 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }, 250));
 });
+
+// Modal Panduan Penggunaan Web & Format Dataset CSV
+function initGuideModal() {
+  const modal = document.getElementById('guideModal');
+  const openBtn = document.getElementById('guideModalBtn');
+  const closeBtn = document.getElementById('closeGuideModalBtn');
+  const closeFooterBtn = document.getElementById('closeGuideModalFooterBtn');
+  const downloadBtn = document.getElementById('downloadSampleCsvBtn');
+
+  if (!modal || !openBtn) return;
+
+  const openModal = () => {
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    if (closeBtn) closeBtn.focus();
+  };
+
+  const closeModal = () => {
+    modal.style.display = 'none';
+    document.body.style.overflow = '';
+    openBtn.focus();
+  };
+
+  openBtn.addEventListener('click', openModal);
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  if (closeFooterBtn) closeFooterBtn.addEventListener('click', closeModal);
+
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.style.display === 'flex') {
+      closeModal();
+    }
+  });
+
+  if (downloadBtn) {
+    downloadBtn.addEventListener('click', () => {
+      const sampleCsv = [
+        'timestamp,admissions,discharges,total_tempat_tidur,tempat_tidur_terisi,bed_occupancy,staff_count,flu_cases',
+        '2026-01-01,24,18,150,108,72.00,45,6',
+        '2026-01-02,29,21,150,116,77.33,46,8',
+        '2026-01-03,19,25,150,110,73.33,42,5',
+        '2026-01-04,16,20,150,106,70.67,40,4',
+        '2026-01-05,32,19,150,119,79.33,48,9',
+        '2026-01-06,35,22,150,132,88.00,50,11',
+        '2026-01-07,28,24,150,136,90.67,49,12',
+        '2026-01-08,22,30,150,128,85.33,47,10',
+        '2026-01-09,18,26,150,120,80.00,45,7',
+        '2026-01-10,14,29,150,105,70.00,41,5'
+      ].join('\n');
+
+      const blob = new Blob([sampleCsv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'contoh_dataset_okupansi.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Contoh CSV (10 baris) berhasil diunduh.', 'success');
+    });
+  }
+}
 
 // Helper Debounce untuk event resize
 function debounce(func, wait) {
