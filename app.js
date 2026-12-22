@@ -1389,7 +1389,7 @@ function renderOccupancyAnalysisTab() {
       return `
         <div class="analysis-item">
           <span class="analysis-item-date">${item.Tanggal}</span>
-          <span class="analysis-item-val">${item.Okupansi}%${bedDetail}</span>
+          <span class="analysis-item-val">${item.Okupansi.toFixed(2).replace('.', ',')}%${bedDetail}</span>
         </div>
       `;
     }).join('');
