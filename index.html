@@ -97,10 +97,10 @@
       <div class="upload-info-box">
         <div class="info-content">
           <strong>Format CSV yang diperlukan</strong>
-          <span>Wajib memuat <code>timestamp</code>, <code>admissions</code>, dan <code>discharges</code>.
-            Isi <code>bed_occupancy</code> di setiap baris, atau gunakan kedua kolom
-            <code>total_tempat_tidur</code> dan <code>tempat_tidur_terisi</code> tanpa kolom <code>bed_occupancy</code>.
-            Nama kolom alternatif tercantum di panduan.</span>
+          <span>Sertakan <code>timestamp</code> dan salah satu format okupansi.
+            Isi <code>bed_occupancy</code> di setiap baris atau, jika kolom itu tidak ada, sertakan
+            <code>total_tempat_tidur</code> dan <code>tempat_tidur_terisi</code>.
+            Kolom pasien masuk, pasien keluar, staf, dan kasus flu bersifat opsional.</span>
         </div>
         <button class="btn-sample" id="loadSampleBtn">Load Data Sampel</button>
       </div>
@@ -311,13 +311,13 @@
                 </tr>
                 <tr>
                   <td><code>admissions</code> / <code>pasien_masuk</code></td>
-                  <td><span class="guide-badge badge-req">Wajib</span></td>
-                  <td>Jumlah pasien masuk (angka bulat).</td>
+                  <td><span class="guide-badge badge-opt">Opsional</span></td>
+                  <td>Jumlah pasien masuk pada interval pengamatan (angka bulat nol atau lebih).</td>
                 </tr>
                 <tr>
                   <td><code>discharges</code> / <code>pasien_keluar</code></td>
-                  <td><span class="guide-badge badge-req">Wajib</span></td>
-                  <td>Jumlah pasien keluar (angka bulat).</td>
+                  <td><span class="guide-badge badge-opt">Opsional</span></td>
+                  <td>Jumlah pasien keluar pada interval pengamatan (angka bulat nol atau lebih).</td>
                 </tr>
                 <tr>
                   <td><code>bed_occupancy</code> / <code>okupansi</code></td>
@@ -343,6 +343,10 @@
             </table>
           </div>
           <p class="guide-note">
+            Kolom pasien masuk dan pasien keluar boleh disertakan pada kedua format. Jika salah satunya
+            tidak disertakan, kolom tersebut tidak muncul di tabel atau ekspor. Sel yang kosong tampil sebagai tanda pisah.
+          </p>
+          <p class="guide-note">
             Jika CSV hanya menyediakan data tempat tidur, aplikasi menghitung persentase
             okupansi per pengamatan dengan rumus (tempat tidur terisi ÷ total tempat tidur) × 100%.
             BOR periode menggunakan total hari perawatan dan kapasitas tempat tidur selama periode tersebut.
@@ -353,49 +357,52 @@
         </section>
 
         <section class="guide-section">
-          <h3 class="guide-section-title">3. Contoh Isi Dataset CSV (10 Baris Data)</h3>
+          <h3 class="guide-section-title">3. Contoh Dataset CSV</h3>
+          <p class="guide-note">Setiap contoh berisi lima pengamatan dan menghasilkan satu kategori Rendah, tiga Normal, dan satu Tinggi.</p>
+          <h4>Contoh A — Persentase tersedia</h4>
           <div class="guide-table-wrap">
-            <table class="guide-table guide-table-mono">
+            <table class="guide-table guide-table-mono" id="contoh-okupansi">
               <thead>
-                <tr>
-                  <th>timestamp</th>
-                  <th>admissions</th>
-                  <th>discharges</th>
-                  <th>total_tempat_tidur</th>
-                  <th>tempat_tidur_terisi</th>
-                  <th>bed_occupancy</th>
-                  <th>staff_count</th>
-                  <th>flu_cases</th>
-                </tr>
+                <tr><th>timestamp</th><th>bed_occupancy</th></tr>
               </thead>
               <tbody>
-                <tr><td>2026-01-01</td><td>24</td><td>18</td><td>150</td><td>108</td><td>72.00</td><td>45</td><td>6</td></tr>
-                <tr><td>2026-01-02</td><td>29</td><td>21</td><td>150</td><td>116</td><td>77.33</td><td>46</td><td>8</td></tr>
-                <tr><td>2026-01-03</td><td>19</td><td>25</td><td>150</td><td>110</td><td>73.33</td><td>42</td><td>5</td></tr>
-                <tr><td>2026-01-04</td><td>16</td><td>20</td><td>150</td><td>106</td><td>70.67</td><td>40</td><td>4</td></tr>
-                <tr><td>2026-01-05</td><td>32</td><td>19</td><td>150</td><td>119</td><td>79.33</td><td>48</td><td>9</td></tr>
-                <tr><td>2026-01-06</td><td>35</td><td>22</td><td>150</td><td>132</td><td>88.00</td><td>50</td><td>11</td></tr>
-                <tr><td>2026-01-07</td><td>28</td><td>24</td><td>150</td><td>136</td><td>90.67</td><td>49</td><td>12</td></tr>
-                <tr><td>2026-01-08</td><td>22</td><td>30</td><td>150</td><td>128</td><td>85.33</td><td>47</td><td>10</td></tr>
-                <tr><td>2026-01-09</td><td>18</td><td>26</td><td>150</td><td>120</td><td>80.00</td><td>45</td><td>7</td></tr>
-                <tr><td>2026-01-10</td><td>14</td><td>29</td><td>150</td><td>105</td><td>70.00</td><td>41</td><td>5</td></tr>
+                <tr><td>2026-01-01</td><td>55.00</td></tr>
+                <tr><td>2026-01-02</td><td>60.00</td></tr>
+                <tr><td>2026-01-03</td><td>72.00</td></tr>
+                <tr><td>2026-01-04</td><td>85.00</td></tr>
+                <tr><td>2026-01-05</td><td>90.00</td></tr>
               </tbody>
             </table>
           </div>
-          <p class="guide-note">
-            Contoh ini memuat persentase okupansi dan data tempat tidur sekaligus. Aplikasi membaca kolom <code>bed_occupancy</code>. Untuk mencoba perhitungan dari data tempat tidur, hapus seluruh kolom <code>bed_occupancy</code> dari salinan CSV.
-          </p>
+          <button class="btn-sample" type="button" data-sample-table="contoh-okupansi">Unduh CSV Contoh A</button>
+
+          <h4>Contoh B — Okupansi dihitung dari tempat tidur</h4>
+          <div class="guide-table-wrap">
+            <table class="guide-table guide-table-mono" id="contoh-tempat-tidur">
+              <thead>
+                <tr><th>timestamp</th><th>total_tempat_tidur</th><th>tempat_tidur_terisi</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>2026-01-01</td><td>200</td><td>110</td></tr>
+                <tr><td>2026-01-02</td><td>200</td><td>120</td></tr>
+                <tr><td>2026-01-03</td><td>200</td><td>144</td></tr>
+                <tr><td>2026-01-04</td><td>200</td><td>170</td></tr>
+                <tr><td>2026-01-05</td><td>200</td><td>180</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <button class="btn-sample" type="button" data-sample-table="contoh-tempat-tidur">Unduh CSV Contoh B</button>
+
         </section>
       </div>
 
       <div class="modal-footer">
-        <button class="btn-sample" id="downloadSampleCsvBtn" type="button">Download Contoh CSV</button>
         <button class="btn-primary" id="closeGuideModalFooterBtn" type="button">Tutup</button>
       </div>
     </div>
   </div>
 
-  <script src="app.js?v=20261130"></script>
+  <script src="app.js?v=20261130-4"></script>
 </body>
 
 </html>

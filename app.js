@@ -36,6 +36,15 @@ const headerMap = {
 // Instansi canvas untuk grafik agar digambar ulang saat ukuran layar berubah
 let chartInstances = {};
 
+const patientFlowColumns = [
+  { key: 'Pasien_Masuk', label: 'Masuk' },
+  { key: 'Pasien_Keluar', label: 'Keluar' }
+];
+
+function getPatientFlowColumns() {
+  return patientFlowColumns.filter(({ key }) => state.rawData[0]?.[key] !== undefined);
+}
+
 // ==========================================================================
 // INISIALISASI & EVENT LISTENER
 // ==========================================================================
@@ -64,7 +73,6 @@ function initGuideModal() {
   const openBtn = document.getElementById('guideModalBtn');
   const closeBtn = document.getElementById('closeGuideModalBtn');
   const closeFooterBtn = document.getElementById('closeGuideModalFooterBtn');
-  const downloadBtn = document.getElementById('downloadSampleCsvBtn');
 
   if (!modal || !openBtn) return;
 
@@ -94,34 +102,27 @@ function initGuideModal() {
     }
   });
 
-  if (downloadBtn) {
+  modal.querySelectorAll('[data-sample-table]').forEach(downloadBtn => {
     downloadBtn.addEventListener('click', () => {
-      const sampleCsv = [
-        'timestamp,admissions,discharges,total_tempat_tidur,tempat_tidur_terisi,bed_occupancy,staff_count,flu_cases',
-        '2026-01-01,24,18,150,108,72.00,45,6',
-        '2026-01-02,29,21,150,116,77.33,46,8',
-        '2026-01-03,19,25,150,110,73.33,42,5',
-        '2026-01-04,16,20,150,106,70.67,40,4',
-        '2026-01-05,32,19,150,119,79.33,48,9',
-        '2026-01-06,35,22,150,132,88.00,50,11',
-        '2026-01-07,28,24,150,136,90.67,49,12',
-        '2026-01-08,22,30,150,128,85.33,47,10',
-        '2026-01-09,18,26,150,120,80.00,45,7',
-        '2026-01-10,14,29,150,105,70.00,41,5'
-      ].join('\n');
+      const sampleTable = document.getElementById(downloadBtn.dataset.sampleTable);
+      const columns = Array.from(sampleTable.querySelectorAll('thead th'));
+      const rows = Array.from(sampleTable.tBodies[0].rows);
+      const headers = columns.map(column => column.textContent.trim());
+      const data = rows.map(row => columns.map(column => row.cells[column.cellIndex].textContent.trim()));
+      const sampleCsv = [headers, ...data].map(row => row.join(',')).join('\r\n') + '\r\n';
 
       const blob = new Blob([sampleCsv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'contoh_dataset_okupansi.csv';
+      a.download = `${sampleTable.id}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('Contoh CSV (10 baris) berhasil diunduh.', 'success');
+      showToast(`Contoh CSV (${rows.length} baris) berhasil diunduh.`, 'success');
     });
-  }
+  });
 }
 
 // Helper Debounce untuk event resize
@@ -314,12 +315,9 @@ function parseCSV(text, fileName = 'Data CSV') {
     });
 
     // Validasi Kolom Wajib
-    const required = ['Tanggal', 'Pasien_Masuk', 'Pasien_Keluar'];
-    required.forEach(field => {
-      if (colIndices[field] === undefined) {
-        throw new Error(`Kolom wajib tidak ditemukan: "${field}" (atau variannya)`);
-      }
-    });
+    if (colIndices.Tanggal === undefined) {
+      throw new Error('Kolom wajib tidak ditemukan: "timestamp" (atau "tanggal").');
+    }
 
     // Kita harus memiliki setidaknya indikator Okupansi ATAU jumlah tempat tidur untuk menghitung tingkat okupansi
     const hasOccupancyField = colIndices['Okupansi'] !== undefined;
@@ -343,9 +341,13 @@ function parseCSV(text, fileName = 'Data CSV') {
       // String Tanggal
       row.Tanggal = cols[colIndices['Tanggal']].trim();
 
-      // Pasien Masuk & Keluar
-      row.Pasien_Masuk = Math.round(parseNumber(cols[colIndices['Pasien_Masuk']]));
-      row.Pasien_Keluar = Math.round(parseNumber(cols[colIndices['Pasien_Keluar']]));
+      // Arus pasien bersifat opsional. Nilai kosong tidak dihitung sebagai nol.
+      for (const { key } of patientFlowColumns) {
+        if (colIndices[key] === undefined) continue;
+        const raw = cols[colIndices[key]].trim().replace(',', '.');
+        const count = Number(raw);
+        row[key] = raw !== '' && Number.isSafeInteger(count) && count >= 0 ? count : null;
+      }
 
       // Jumlah Staf (opsional)
       if (colIndices['Staf'] !== undefined) {
@@ -1297,12 +1299,6 @@ function renderStatisticsTab() {
   if (corrMatrixEl) {
     const dates = state.rawData;
     const occVals = dates.map(d => d.Okupansi);
-    const inVals = dates.map(d => d.Pasien_Masuk);
-    const outVals = dates.map(d => d.Pasien_Keluar);
-
-    const corrInOut = calcPearsonCorrelation(inVals, outVals);
-    const corrInOcc = calcPearsonCorrelation(inVals, occVals);
-    const corrOutOcc = calcPearsonCorrelation(outVals, occVals);
 
     const getCorrBadge = (r) => {
       const abs = Math.abs(r);
@@ -1322,20 +1318,26 @@ function renderStatisticsTab() {
       return `<span class="matrix-value" style="color: ${color}; background-color: ${bg}">${r.toFixed(3)} (${desc})</span>`;
     };
 
-    let matrixHtml = `
-      <div class="matrix-row">
-        <span class="matrix-label">Pasien Masuk vs Pasien Keluar</span>
-        ${getCorrBadge(corrInOut)}
-      </div>
-      <div class="matrix-row">
-        <span class="matrix-label">Pasien Masuk vs Okupansi</span>
-        ${getCorrBadge(corrInOcc)}
-      </div>
-      <div class="matrix-row">
-        <span class="matrix-label">Pasien Keluar vs Okupansi</span>
-        ${getCorrBadge(corrOutOcc)}
-      </div>
-    `;
+    const flowPairs = [
+      ['Pasien_Masuk', 'Pasien_Keluar', 'Pasien Masuk vs Pasien Keluar'],
+      ['Pasien_Masuk', 'Okupansi', 'Pasien Masuk vs Okupansi'],
+      ['Pasien_Keluar', 'Okupansi', 'Pasien Keluar vs Okupansi']
+    ];
+    let matrixHtml = '';
+    for (const [left, right, label] of flowPairs) {
+      const pairedRows = dates.filter(row => Number.isFinite(row[left]) && Number.isFinite(row[right]));
+      if (pairedRows.length < 2) continue;
+      const correlation = calcPearsonCorrelation(
+        pairedRows.map(row => row[left]),
+        pairedRows.map(row => row[right])
+      );
+      matrixHtml += `
+        <div class="matrix-row">
+          <span class="matrix-label">${label}</span>
+          ${getCorrBadge(correlation)}
+        </div>
+      `;
+    }
 
     const hasStaff = state.rawData.length > 0 && state.rawData[0].Staf !== undefined;
     const hasFlu = state.rawData.length > 0 && state.rawData[0].Kasus_Flu !== undefined;
@@ -1448,8 +1450,9 @@ function renderTableHeader() {
 
   let html = `<tr>`;
   html += `<th class="sortable" data-col="Tanggal">Tanggal / Waktu <span class="sort-icon">${state.sortBy === 'Tanggal' ? (state.sortOrder === 'asc' ? '▲' : '▼') : '↕'}</span></th>`;
-  html += `<th class="sortable" data-col="Pasien_Masuk">Masuk <span class="sort-icon">${state.sortBy === 'Pasien_Masuk' ? (state.sortOrder === 'asc' ? '▲' : '▼') : '↕'}</span></th>`;
-  html += `<th class="sortable" data-col="Pasien_Keluar">Keluar <span class="sort-icon">${state.sortBy === 'Pasien_Keluar' ? (state.sortOrder === 'asc' ? '▲' : '▼') : '↕'}</span></th>`;
+  for (const { key, label } of getPatientFlowColumns()) {
+    html += `<th class="sortable" data-col="${key}">${label} <span class="sort-icon">${state.sortBy === key ? (state.sortOrder === 'asc' ? '▲' : '▼') : '↕'}</span></th>`;
+  }
 
   if (hasBeds) {
     html += `<th class="sortable" data-col="Total_Tempat_Tidur">Total TT <span class="sort-icon">${state.sortBy === 'Total_Tempat_Tidur' ? (state.sortOrder === 'asc' ? '▲' : '▼') : '↕'}</span></th>`;
@@ -1507,8 +1510,8 @@ function applyTableFilterAndSearch() {
 
       const matchesSearch =
         row.Tanggal.toLowerCase().includes(query) ||
-        row.Pasien_Masuk.toString().includes(query) ||
-        row.Pasien_Keluar.toString().includes(query) ||
+        row.Pasien_Masuk?.toString().includes(query) ||
+        row.Pasien_Keluar?.toString().includes(query) ||
         (row.Total_Tempat_Tidur !== undefined && row.Total_Tempat_Tidur.toString().includes(query)) ||
         (row.Tempat_Tidur_Terisi !== undefined && row.Tempat_Tidur_Terisi.toString().includes(query)) ||
         matchesOccupancy ||
@@ -1531,6 +1534,8 @@ function applyTableSorting() {
     let valA = a[col];
     let valB = b[col];
 
+    if (valA === null) return valB === null ? 0 : 1;
+    if (valB === null) return -1;
     if (valA === undefined) valA = 0;
     if (valB === undefined) valB = 0;
 
@@ -1552,13 +1557,14 @@ function renderTable() {
   const start = (state.currentPage - 1) * state.pageSize;
   const end = Math.min(start + state.pageSize, state.tableData.length);
   const pageItems = state.tableData.slice(start, end);
+  const flowColumns = getPatientFlowColumns();
 
   const hasStaff = state.rawData.length > 0 && state.rawData[0].Staf !== undefined;
   const hasFlu = state.rawData.length > 0 && state.rawData[0].Kasus_Flu !== undefined;
   const hasBeds = state.rawData.length > 0 && state.rawData[0].Total_Tempat_Tidur !== undefined;
 
   if (pageItems.length === 0) {
-    let colSpan = 5;
+    let colSpan = 3 + flowColumns.length;
     if (hasBeds) colSpan += 2;
     if (hasStaff) colSpan++;
     if (hasFlu) colSpan++;
@@ -1576,8 +1582,9 @@ function renderTable() {
     const tr = document.createElement('tr');
 
     let html = `<td><strong>${row.Tanggal}</strong></td>`;
-    html += `<td>${row.Pasien_Masuk}</td>`;
-    html += `<td>${row.Pasien_Keluar}</td>`;
+    for (const { key } of flowColumns) {
+      html += `<td>${row[key] ?? '—'}</td>`;
+    }
 
     if (hasBeds) {
       html += `<td>${row.Total_Tempat_Tidur}</td>`;
@@ -1647,7 +1654,8 @@ function exportTableToCSV() {
   const hasFlu = state.rawData.length > 0 && state.rawData[0].Kasus_Flu !== undefined;
   const hasBeds = state.rawData.length > 0 && state.rawData[0].Total_Tempat_Tidur !== undefined;
 
-  const headers = ['Tanggal', 'Pasien_Masuk', 'Pasien_Keluar'];
+  const flowKeys = getPatientFlowColumns().map(({ key }) => key);
+  const headers = ['Tanggal', ...flowKeys];
   if (hasBeds) {
     headers.push('Total_Tempat_Tidur', 'Tempat_Tidur_Terisi');
   }
@@ -1662,7 +1670,7 @@ function exportTableToCSV() {
   let csvContent = headers.join(',') + '\r\n';
 
   state.filteredData.forEach(row => {
-    const lineVals = [row.Tanggal, row.Pasien_Masuk, row.Pasien_Keluar];
+    const lineVals = [row.Tanggal, ...flowKeys.map(key => row[key] ?? '')];
     if (hasBeds) {
       lineVals.push(row.Total_Tempat_Tidur, row.Tempat_Tidur_Terisi);
     }
