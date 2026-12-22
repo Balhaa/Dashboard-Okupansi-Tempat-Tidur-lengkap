@@ -96,9 +96,11 @@
 
       <div class="upload-info-box">
         <div class="info-content">
-          <strong>Format CSV yang diperlukan:</strong>
-          <span>Kolom: <code>Tanggal</code>, <code>Pasien_Masuk</code>, <code>Pasien_Keluar</code>,
-            <code>Total_Tempat_Tidur</code>, <code>Tempat_Tidur_Terisi</code></span>
+          <strong>Format CSV yang diperlukan</strong>
+          <span>Wajib memuat <code>timestamp</code>, <code>admissions</code>, dan <code>discharges</code>.
+            Isi <code>bed_occupancy</code> di setiap baris, atau gunakan kedua kolom
+            <code>total_tempat_tidur</code> dan <code>tempat_tidur_terisi</code> tanpa kolom <code>bed_occupancy</code>.
+            Nama kolom alternatif tercantum di panduan.</span>
         </div>
         <button class="btn-sample" id="loadSampleBtn">Load Data Sampel</button>
       </div>
@@ -291,7 +293,7 @@
         </section>
 
         <section class="guide-section">
-          <h3 class="guide-section-title">2. Kolom CSV yang Harus Ada</h3>
+          <h3 class="guide-section-title">2. Kolom CSV untuk Analisis Okupansi</h3>
           <div class="guide-table-wrap">
             <table class="guide-table">
               <thead>
@@ -320,12 +322,12 @@
                 <tr>
                   <td><code>bed_occupancy</code> / <code>okupansi</code></td>
                   <td><span class="guide-badge badge-alt">Salah satu</span></td>
-                  <td>Persentase okupansi tempat tidur. Wajib jika kolom kapasitas tempat tidur tidak ada.</td>
+                  <td>Jika kolom ini disertakan, isi persentase 0–100 di setiap baris (misalnya <code>85.33</code>). Aplikasi menggunakan nilai ini meskipun kedua kolom tempat tidur ikut disertakan.</td>
                 </tr>
                 <tr>
                   <td><code>total_tempat_tidur</code> &amp; <code>tempat_tidur_terisi</code></td>
                   <td><span class="guide-badge badge-alt">Salah satu</span></td>
-                  <td>Digunakan untuk menghitung okupansi otomatis jika kolom <code>bed_occupancy</code> / <code>okupansi</code> tidak ada.</td>
+                  <td>Sertakan kedua kolom ini jika CSV tidak memiliki kolom persentase okupansi (<code>bed_occupancy</code> atau <code>okupansi</code>). Total tempat tidur harus lebih dari nol dan jumlah tempat tidur terisi harus berada dalam rentang nol hingga total tempat tidur.</td>
                 </tr>
                 <tr>
                   <td><code>staff_count</code> / <code>staf</code></td>
@@ -340,6 +342,11 @@
               </tbody>
             </table>
           </div>
+          <p class="guide-note">
+            Jika CSV hanya menyediakan data tempat tidur, aplikasi menghitung persentase
+            okupansi per pengamatan dengan rumus (tempat tidur terisi ÷ total tempat tidur) × 100%.
+            BOR periode menggunakan total hari perawatan dan kapasitas tempat tidur selama periode tersebut.
+          </p>
           <p class="guide-note">
             Pemisah kolom mendukung <strong>koma (<code>,</code>)</strong> maupun <strong>titik koma (<code>;</code>)</strong> secara otomatis. Format angka desimal mendukung titik maupun koma.
           </p>
@@ -376,7 +383,7 @@
             </table>
           </div>
           <p class="guide-note">
-            Contoh di atas menampilkan 10 baris lengkap beserta kolom opsional. Untuk dataset Anda sendiri, cukup pastikan kolom <strong>Wajib</strong> dan <strong>Salah satu</strong> indikator okupansi tersedia.
+            Contoh ini memuat persentase okupansi dan data tempat tidur sekaligus. Aplikasi membaca kolom <code>bed_occupancy</code>. Untuk mencoba perhitungan dari data tempat tidur, hapus seluruh kolom <code>bed_occupancy</code> dari salinan CSV.
           </p>
         </section>
       </div>
